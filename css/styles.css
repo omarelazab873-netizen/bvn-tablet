@@ -1057,4 +1057,22 @@ body.menu-open #menu-toggle-btn {
   box-shadow: 0 0 15px #f1c40f !important;
   z-index: 1000 !important;
 }
+/* ضمان ظهور نافذة اختيار المجلد فوق كل النوافذ */
+#status-overlay.visible {
+  display: flex !important;
+  z-index: 99999 !important;
+}
+/* إصلاح طبقة التغطية وتفعيل الضغط على القائمة وأزرار اللمس */
+#status-overlay:not(.visible) {
+  display: none !important;
+  pointer-events: none !important;
+}
+#top-bar, #top-menu {
+  z-index: 100000 !important;
+  pointer-events: auto !important;
+}
+#touch-controls {
+  z-index: 90000 !important;
+}
+
 
