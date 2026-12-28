@@ -396,6 +396,75 @@
     }
   }, 500);
 </script>
+<script>
+(function() {
+  // 1. إجبار زرار القائمة على الفتح والإغلاق عند الضغط
+  const menuBtn = document.getElementById('menu-toggle');
+  const topMenu = document.getElementById('top-menu');
+  if (menuBtn && topMenu) {
+    menuBtn.style.pointerEvents = 'auto';
+    menuBtn.style.cursor = 'pointer';
+    menuBtn.addEventListener('click', function(e) {
+      e.stopPropagation();
+      topMenu.classList.toggle('open');
+      topMenu.style.display = topMenu.classList.contains('open') ? 'flex' : '';
+    });
+  }
+
+  // 2. تشغيل مجلد اللعبة مباشرة من الجهاز عند اختياره
+  const blobMap = new Map();
+  const origFetch = window.fetch.bind(window);
+  window.fetch = async function(input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (url.includes('/local-bvn/')) {
+      const rel = decodeURIComponent(url.split('/local-bvn/')[1].split('?')[0]);
+      const f = blobMap.get(rel);
+      if (f) return new Response(f, { status: 200, headers: { 'Content-Type': f.type || 'application/octet-stream' } });
+      return new Response('Not Found', { status: 404 });
+    }
+    return origFetch(input, init);
+  };
+
+  const picker = document.getElementById('top-folder-picker');
+  if (picker) {
+    picker.addEventListener('change', async function(e) {
+      const files = Array.from(e.target.files || []);
+      if (!files.length) return;
+      blobMap.clear();
+      let launchFile = null;
+      for (const f of files) {
+        const parts = f.webkitRelativePath.split('/');
+        parts.shift();
+        const rel = parts.join('/');
+        blobMap.set(rel, f);
+        if (rel.toLowerCase() === 'launch.swf') launchFile = f;
+      }
+      if (!launchFile) {
+        alert('❌ لم يتم العثور على ملف launch.swf داخل المجلد!');
+        return;
+      }
+      if (topMenu) { topMenu.classList.remove('open'); topMenu.style.display = 'none'; }
+      const overlay = document.getElementById('status-overlay');
+      if (overlay) overlay.style.display = 'none';
+
+      const container = document.getElementById('game-container') || document.getElementById('stage-wrapper');
+      if (container && window.RufflePlayer) {
+        const ruffle = window.RufflePlayer.newest();
+        const player = ruffle.createPlayer();
+        player.style.width = '100%';
+        player.style.height = '100%';
+        container.innerHTML = '';
+        container.appendChild(player);
+        player.quality = 'low';
+        await player.load({ url: URL.createObjectURL(launchFile), base: './local-bvn/' });
+      } else {
+        alert('لم يتم العثور على مشغل Ruffle!');
+      }
+    });
+  }
+})();
+</script>
+
 
 
 
