@@ -397,13 +397,13 @@
     setMenuOpen(!topMenu.classList.contains("open"));
   });
 
-  btnSolo.addEventListener("click", () => {
+  btnSolo?.addEventListener("click", () => {
     switchToSolo();
     setMenuOpen(false);
     showToast("تم التبديل إلى اللعب الفردي / المحلي (P1).");
   });
 
-  btnHost.addEventListener("click", async () => {
+  btnHost?.addEventListener("click", async () => {
     if (hostModal) hostModal.classList.add("open");
     if (joinModal) joinModal.classList.remove("open");
     if (appMode === "host" && lan.roomCode) {
@@ -427,7 +427,7 @@
     }
   });
 
-  btnJoin.addEventListener("click", () => {
+  btnJoin?.addEventListener("click", () => {
     if (joinModal) joinModal.classList.add("open");
     if (hostModal) hostModal.classList.remove("open");
     if (!joinServerInput.value) {
