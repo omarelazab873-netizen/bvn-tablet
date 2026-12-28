@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<script>
+  (function () {
+    const isOnline = location.hostname.endsWith(".hf.space") || location.hostname.includes("huggingface.co");
+    if (!isOnline) return;
+
+    const REMOTE_ASSETS = [
+      "https://",
+      "huggingface.co",
+      "/datasets/omarfvv/bleach/resolve/main/assets/"
+    ].join("");
+
+    function rewriteUrl(url) {
+      if (typeof url !== "string") return url;
+      if (url.startsWith("./assets/")) return REMOTE_ASSETS + url.slice(9);
+      if (url.startsWith("assets/")) return REMOTE_ASSETS + url.slice(7);
+      const idx = url.indexOf("/assets/");
+      if (idx !== -1 && url.startsWith(location.origin)) {
+        return REMOTE_ASSETS + url.slice(idx + 8);
+      }
+      return url;
+    }
+
+    const origFetch = window.fetch;
+    window.fetch = function (input, init) {
+      if (typeof input === "string") {
+        input = rewriteUrl(input);
+      } else if (input instanceof Request) {
+        const nextUrl = rewriteUrl(input.url);
+        if (nextUrl !== input.url) input = new Request(nextUrl, input);
+      }
+      return origFetch.call(this, input, init);
+    };
+
+    const origOpen = XMLHttpRequest.prototype.open;
+    XMLHttpRequest.prototype.open = function (method, url) {
+      arguments[1] = rewriteUrl(url);
+      return origOpen.apply(this, arguments);
+    };
+  })();
+</script>
+
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Bleach vs Naruto</title>
+
+  <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- إعدادات Ruffle المحلية (بدون إنترنت) -->
+  <script>
+    window.RufflePlayer = window.RufflePlayer || {};
+    window.RufflePlayer.config = {
+      publicPath: "./ruffle/",
+      autoplay: "on",
+      unmuteOverlay: "visible",
+      letterbox: "on",
+      scale: "showAll",
+      forceScale: true,
+      allowScriptAccess: true,
+      allowFullscreen: true,
+      contextMenu: "off",
+      backgroundColor: "#000000",
+      splashScreen: false,
+      warnOnUnsupportedContent: false
+    };
+  </script>
+  <script src="./ruffle/ruffle.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <!-- ========== Game Stage (Ruffle / Remote WebRTC Video) ========== -->
+  <main id="stage-wrapper" aria-label="Bleach vs Naruto">
+    <div id="game-container"></div>
+
+    <!-- Remote video element for guest screen sharing -->
+    <video id="remote-video" autoplay playsinline muted style="display:none; position:fixed; inset:0; width:100vw; height:100vh; object-fit:contain; background:#000; z-index:10;"></video>
+  </main>
+
+  <!-- ========== Collapsible Top Menu Bar ========== -->
+  <button id="menu-toggle-btn" type="button" aria-label="فتح أو إغلاق القائمة">
+    <span id="menu-status-dot" class="status-dot"></span>
+    <span id="menu-toggle-label">القائمة</span>
+    <span>▾</span>
+  </button>
+
+  <nav id="top-menu" aria-label="قائمة التحكم">
+    <div class="menu-group">
+      <button id="btn-solo" class="menu-btn active" type="button">🎮 لعب فردي / محلي (Solo)</button>
+      <button id="btn-host" class="menu-btn" type="button">📡 إنشَاء غرفة (Host)</button>
+      <button id="btn-join" class="menu-btn" type="button">🔗 إنضمام لغرفة (Join)</button>
+    </div>
+
+    <div class="menu-divider" aria-hidden="true"></div>
+
+    <div class="menu-group">
+      <button id="btn-very-low" class="menu-btn" type="button" title="تقليل دقة الرسم بنسبة 25% لتوفير الرام">جودة Very Low (توفير الرام)</button>
+      <button id="btn-toggle-touch" class="menu-btn" type="button">🎮 إخفاء الأزرار</button>
+      <button id="btn-fullscreen" class="menu-btn icon-only" type="button" title="ملء الشاشة" aria-label="تبديل ملء الشاشة">⛶</button>
+      <button id="btn-edit-layout" class="menu-btn" type="button">تعديل أماكن الأزرار</button>
+    </div>
+  </nav>
+
+  <!-- ========== Virtual Touch Overlay (Matches Reference Image) ========== -->
+  <div id="touch-overlay" aria-label="أزرار التحكم باللمس">
+    <!-- Left Side: 4-Arrow D-Pad Cross -->
+    <div id="dpad" role="group" aria-label="أسهم الاتجاهات">
+      <div class="dpad-hub"></div>
+
+      <!-- Up Arrow -->
+      <div class="dpad-arrow up" data-dir="up">
+        <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 6L58 38H44V68C44 70.2 42.2 72 40 72H24C21.8 72 20 70.2 20 68V38H6L32 6Z" fill="rgba(235,240,248,0.42)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M32 13L50 35H39V65H25V35H14L32 13Z" fill="rgba(255,255,255,0.16)"/>
+        </svg>
+      </div>
+
+      <!-- Down Arrow -->
+      <div class="dpad-arrow down" data-dir="down">
+        <svg viewBox="0 0 64 76" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 70L6 38H20V8C20 5.8 21.8 4 24 4H40C42.2 4 44 5.8 44 8V38H58L32 70Z" fill="rgba(235,240,248,0.42)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M32 63L14 41H25V11H39V41H50L32 63Z" fill="rgba(235,240,248,0.16)"/>
+        </svg>
+      </div>
+
+      <!-- Left Arrow -->
+      <div class="dpad-arrow left" data-dir="left">
+        <svg viewBox="0 0 76 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M6 32L38 6V20H68C70.2 20 72 21.8 72 24V40C72 42.2 70.2 44 68 44H38V58L6 32Z" fill="rgba(235,240,248,0.42)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M13 32L35 14V25H65V39H35V50L13 32Z" fill="rgba(235,240,248,0.16)"/>
+        </svg>
+      </div>
+
+      <!-- Right Arrow -->
+      <div class="dpad-arrow right" data-dir="right">
+        <svg viewBox="0 0 76 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M70 32L38 58V44H8C5.8 44 4 42.2 4 40V24C4 21.8 5.8 20 8 20H38V6L70 32Z" fill="rgba(235,240,248,0.42)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M63 32L41 50V39H11V25H41V14L63 32Z" fill="rgba(235,240,248,0.42)" stroke="rgba(255,255,255,0.78)" stroke-width="2.5" stroke-linejoin="round"/>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Right Side: 6 Translucent Action Buttons -->
+    <div id="action-cluster" role="group" aria-label="أزرار الأوامر والمهارات">
+      <!-- Assist (Purple small, top) -> P1: O / P2: Numpad6 -->
+      <button class="touch-btn btn-assist" type="button" data-action="assist" aria-label="المساعد">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 42C24 40 16 32 10 20C18 22 25 26 30 33C26 24 22 16 20 8C27 14 31 22 32 30C33 22 37 14 44 8C42 16 38 24 34 33C39 26 46 22 54 20C48 32 40 40 32 42Z" fill="#ffffff" stroke="#581c87" stroke-width="2.5" stroke-linejoin="round"/>
+          <circle cx="32" cy="46" r="5" fill="#f3e8ff" stroke="#581c87" stroke-width="2"/>
+        </svg>
+        <span class="btn-key-hint">O</span>
+      </button>
+
+      <!-- Ultimate (Red/Orange small extra button) -> P1: I / P2: Numpad5 -->
+      <button class="touch-btn btn-ultimate" type="button" data-action="ultimate" aria-label="الضربة القاضية">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M34 6C35 18 46 22 46 36C46 47 38 56 32 56C22 56 16 47 16 37C16 29 21 23 25 18C25 24 27 27 29 28C28 19 30 12 34 6Z" fill="#fef08a" stroke="#7c2d12" stroke-width="2.8" stroke-linejoin="round"/>
+          <path d="M33 27C36 33 40 36 40 42C40 48 36 52 32 52C28 52 25 48 25 43C25 38 29 33 33 27Z" fill="#f97316"/>
+        </svg>
+        <span class="btn-key-hint">I</span>
+      </button>
+
+      <!-- Shuriken / Skill (Light Blue) -> P1: U / P2: Numpad4 -->
+      <button class="touch-btn btn-shuriken" type="button" data-action="shuriken" aria-label="الشوريكن">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M32 6L39 25L58 32L39 39L32 58L25 39L6 32L25 25L32 6Z" fill="#e0f2fe" stroke="#0c4a6e" stroke-width="2.8" stroke-linejoin="round"/>
+          <circle cx="32" cy="32" r="5.5" fill="#7dd3fc" stroke="#0c4a6e" stroke-width="2.5"/>
+        </svg>
+        <span class="btn-key-hint">U</span>
+      </button>
+
+      <!-- Attack / Sword (Green Large) -> P1: J / P2: Numpad1 -->
+      <button class="touch-btn btn-attack" type="button" data-action="attack" aria-label="الهجوم بالسيف">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M16 48L46 14L50 10L48 18L20 50L16 48Z" fill="#f1f5f9" stroke="#1e293b" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M12 42L24 52" stroke="#713f12" stroke-width="4.2" stroke-linecap="round"/>
+          <path d="M17 47L9 55" stroke="#334155" stroke-width="5" stroke-linecap="round"/>
+          <path d="M25 50C35 50 47 46 53 38" stroke="#fef9c3" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+        </svg>
+        <span class="btn-key-hint">J</span>
+      </button>
+
+      <!-- Dash (Yellow Right) -> P1: L / P2: Numpad3 -->
+      <button class="touch-btn btn-dash" type="button" data-action="dash" aria-label="الاندفاع">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M28 18L40 28L52 34C55 36 55 42 50 42H26C22 42 19 39 19 35V22L28 18Z" fill="#fef9c3" stroke="#422006" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M10 26H18M6 34H16M11 42H19" stroke="#fef08a" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+        <span class="btn-key-hint">L</span>
+      </button>
+
+      <!-- Jump (Pink Bottom) -> P1: K / P2: Numpad2 -->
+      <button class="touch-btn btn-jump" type="button" data-action="jump" aria-label="القفز">
+        <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M24 14H36L38 34L48 40C50 42 50 47 46 47H24C21 47 19 45 19 42L24 14Z" fill="#fce7f3" stroke="#831843" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M26 52V58M33 51V59M40 52V58" stroke="#fbcfe8" stroke-width="2.8" stroke-linecap="round"/>
+        </svg>
+        <span class="btn-key-hint">K</span>
+      </button>
+    </div>
+
+    <!-- Bottom Center: Pause Button -->
+    <button id="pause-btn" type="button" aria-label="إيقاف مؤقت">
+      <span></span>
+      <span></span>
+    </button>
+  </div>
+
+  <!-- ========== Host Modal ========== -->
+  <div id="host-modal" class="modal-backdrop open" role="dialog" aria-modal="true" aria-labelledby="host-modal-title">
+    <div class="modal-card" role="document">
+      <div class="modal-header">
+        <h3 id="host-modal-title">إنشاء غرفة جديدة</h3>
+        <button class="modal-close" aria-label="إغلاق">×</button>
+      </div>
+      <div class="info-box">
+        <div class="info-row">
+          <span class="info-label">عنوان IP المضيف:</span>
+          <div class="mono-value" id="host-ip-value">127.0.0.1</div>
+        </div>
+        <div class="info-row">
+          <span class="info-label">رابط الدخول:</span>
+          <div class="mono-value" id="host-url-value">http://localhost:3000</div>
+        </div>
+        <div class="info-row">
+          <span class="info-label">كود الغرفة:</span>
+          <div class="room-code-big" id="host-room-code">----</div>
+        </div>
+        <span class="conn-badge warn" id="host-conn-badge">في انتظار إنضمام اللاعب الثاني...</span>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-primary" id="host-close-btn">إغلاق</button>
+        <button class="btn-primary" id="host-stop-btn">إغلاق الغرفة</button>
+        <button class="btn-secondary" id="host-copy-code-btn">نسخ الكود</button>
+        <button class="btn-secondary" id="host-copy-url-btn">نسخ الرابط</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Join Modal ========== -->
+  <div id="join-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="join-modal-title">
+    <div class="modal-card" role="document">
+      <div class="modal-header">
+        <h3 id="join-modal-title">إنضمام لغرفة</h3>
+        <button class="modal-close" aria-label="إغلاق">×</button>
+      </div>
+      <div class="info-box">
+        <div class="form-field">
+          <label for="join-code-input">كود الغرفة:</label>
+          <input type="text" id="join-code-input" class="form-field input code-input" maxlength="8" autocomplete="off" placeholder="KU12R5" />
+        </div>
+        <!-- Hidden server input - MQTT لا يحتاج IP -->
+        <input type="hidden" id="join-server-input" value="" />
+      </div>
+      <span class="conn-badge warn" id="join-conn-badge">أدخل كود الغرفة الذي يظهر على جهاز الـ Host.</span>
+      <div class="modal-actions">
+        <button class="btn-primary" id="join-close-btn">إغلاق</button>
+        <button type="button" id="joinRoomSubmitBtn" class="btn-primary">إنضمام لغرفة</button>
+        <form id="join-form" action="" style="display:none;"></form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Lobby / Match Mode Modal ========== -->
+  <div id="lobby-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="lobby-modal-title">
+    <div class="modal-card" role="document">
+      <div class="modal-header">
+        <h3 id="lobby-modal-title">إعداد المباراة (Host Lobby)</h3>
+      </div>
+      <div class="info-box">
+        <p style="text-align:center; margin-bottom:8px; font-size:14px; color:#38bdf8; font-weight:bold;">اللاعب الثاني إنضم بنجاح! 🎉</p>
+        <p style="text-align:center; margin-bottom:16px; font-size:12px; color:#cbd5e1;">اختر نظام اللعب ثم اضغط "ابدأ المباراة"</p>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:16px;">
+          <button class="btn-primary match-mode-btn" data-mode="1v1" style="padding:14px 10px; font-size:14px;" onclick="window.selectLobbyMode('1v1', this)">1 ضد 1 (1v1 Single)<br><span style="font-size:11px; opacity:0.8;">وضع لاعب ضد لاعب</span></button>
+          <button class="btn-primary match-mode-btn" data-mode="3v3" style="padding:14px 10px; font-size:14px;" onclick="window.selectLobbyMode('3v3', this)">تيم ضد تيم (Team VS 3v3)<br><span style="font-size:11px; opacity:0.8;">3 gegen 3-team</span></button>
+        </div>
+        <span class="conn-badge warn" id="lobby-status-badge">في انتظار اختيار وضع اللعب...</span>
+      </div>
+      <div class="modal-actions" style="justify-content:center;">
+        <button class="btn-primary" id="lobby-start-btn" style="width:100%; padding:12px; font-size:15px; background:#22c55e;" onclick="window.startLobbyMatch()">🚀 ابدأ المباراة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========== Toast Notification ========== -->
+  <div id="toast-banner" role="status" aria-live="polite"></div>
+
+  <!-- Application Scripts -->
+  <script src="./js/input-bridge.js"></script>
+  <script src="./js/touch-controls.js"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="./js/network.js"></script>
+  <script src="./js/app.js"></script>
+  <script src="./js/layout-editor.js"></script>
+  <script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+<!-- 1. تسريع استجابة أزرار اللمس ومنع سقوط الفريمات -->
+<style>
+  #touch-controls, .touch-btn, [class*="btn"], [id*="touch"] {
+    touch-action: none !important;
+    user-select: none !important;
+    -webkit-user-select: none !important;
+    will-change: transform;
+    transform: translateZ(0);
+    transition: none !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  /* تصميم زر وشريط الصوت العائم */
+  #custom-volume-box {
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 99999;
+    background: rgba(15, 23, 42, 0.8);
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: #fff;
+    font-family: sans-serif;
+    font-size: 13px;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+  #volume-slider {
+    width: 75px;
+    cursor: pointer;
+  }
+    ruffle-player, ruffle-player canvas {
+    image-rendering: pixelated !important;
+    image-rendering: crisp-edges !important;
+  }
+
+</style>
+
+<!-- 2. واجهة شريط الصوت + زر فك الصوت/الزر المعلق -->
+<div id="custom-volume-box">
+  <span id="vol-icon">🔊</span>
+  <input type="range" id="volume-slider" min="0" max="1" step="0.05" value="0.5">
+  <button id="fix-audio-btn" title="فك الصوت أو الزر المعلق" style="background:rgba(255,255,255,0.15);border:none;color:#fff;border-radius:4px;padding:2px 6px;cursor:pointer;font-size:12px;">🔄</button>
+</div>
+
+<!-- 3. برمجة الصوت + فك التعليق + تفعيل الكاش -->
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+
+  const volSlider = document.getElementById('volume-slider');
+  const volIcon = document.getElementById('vol-icon');
+  const fixBtn = document.getElementById('fix-audio-btn');
+  
+  const savedVol = localStorage.getItem('bvn_volume') || '0.5';
+  volSlider.value = savedVol;
+
+  function applyVolume(val) {
+    const numVal = parseFloat(val);
+    volIcon.textContent = numVal === 0 ? '🔇' : (numVal < 0.5 ? '🔉' : '🔊');
+    localStorage.setItem('bvn_volume', val);
+    const player = document.querySelector('ruffle-player');
+    if (player) player.volume = numVal;
+  }
+
+  volSlider.addEventListener('input', (e) => applyVolume(e.target.value));
+
+  // زر فك الصوت المعلق وتصفير الأزرار العالقة فوراً
+  fixBtn.addEventListener('click', () => {
+    const player = document.querySelector('ruffle-player');
+    if (player) {
+      const currentVol = parseFloat(volSlider.value);
+      player.volume = 0;
+      setTimeout(() => { player.volume = currentVol; }, 100);
+    }
+    ['KeyW','KeyA','KeyS','KeyD','KeyJ','KeyK','KeyL','KeyU','KeyI','KeyO','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].forEach(code => {
+      document.dispatchEvent(new KeyboardEvent('keyup', { code: code, bubbles: true }));
+    });
+  });
+
+  const volInterval = setInterval(() => {
+    const player = document.querySelector('ruffle-player');
+    if (player) {
+      player.volume = parseFloat(volSlider.value);
+      clearInterval(volInterval);
+    }
+  }, 500);
+</script>
+
+
+
+
+</body>
+</html>

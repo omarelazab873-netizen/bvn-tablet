@@ -1,0 +1,7 @@
+
+.match-mode-btn.active {
+  background: rgba(255, 255, 255, 0.3);
+  border-color: var(--accent);
+  color: #ffffff;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+}
