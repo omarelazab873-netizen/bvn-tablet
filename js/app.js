@@ -921,35 +921,56 @@
   
   // Initialize match mode selection and start handler on load
 
-document.getElementById("top-folder-picker")?.addEventListener("change", async (e) => {
-  const files = Array.from(e.target.files || []);
-  if (!files.length) return;
-  showToast(`جاري ربط ${files.length} ملف من جهازك...`);
+  // ---------- تشغيل مجلد اللعبة مباشرة بدون Service Worker (أسرع وأضمن) ----------
+  const localBlobMap = new Map();
+  const originalFetch = window.fetch.bind(window);
 
-  const fileMap = new Map();
-  let hasLaunchSwf = false;
-  for (const file of files) {
-    const parts = file.webkitRelativePath.split("/");
-    parts.shift();
-    const relPath = parts.join("/");
-    fileMap.set(relPath, file);
-    if (relPath.toLowerCase() === "launch.swf") hasLaunchSwf = true;
-  }
-
-  if (!hasLaunchSwf) {
-    showToast("❌ لم يتم العثور على launch.swf داخل المجلد المختار!", 4000);
-    return;
-  }
-
-  const reg = await navigator.serviceWorker.ready;
-  reg.active.postMessage({ type: "SET_GAME_FOLDER", files: fileMap });
-  navigator.serviceWorker.addEventListener("message", async (ev) => {
-    if (ev.data && ev.data.type === "GAME_FOLDER_READY") {
-      statusOverlay.classList.remove("visible");
-      showToast("تم ربط مجلد اللعبة بنجاح! جاري التشغيل... 🚀");
-      await bootRuffleFromUrl("./local-bvn/launch.swf", "./local-bvn/");
+  window.fetch = async function (input, init) {
+    const urlStr = typeof input === "string" ? input : input?.url || "";
+    if (urlStr.includes("/local-bvn/")) {
+      const relPath = decodeURIComponent(urlStr.split("/local-bvn/")[1].split("?")[0]);
+      const file = localBlobMap.get(relPath);
+      if (file) {
+        return new Response(file, {
+          status: 200,
+          headers: { "Content-Type": file.type || "application/octet-stream" }
+        });
+      }
+      return new Response("Not Found: " + relPath, { status: 404 });
     }
-  }, { once: true });
+    return originalFetch(input, init);
+  };
+
+  document.getElementById("top-folder-picker")?.addEventListener("change", async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+
+    localBlobMap.clear();
+    let launchFile = null;
+
+    for (const file of files) {
+      const parts = file.webkitRelativePath.split("/");
+      parts.shift();
+      const relPath = parts.join("/");
+      localBlobMap.set(relPath, file);
+      if (relPath.toLowerCase() === "launch.swf") {
+        launchFile = file;
+      }
+    }
+
+    if (!launchFile) {
+      showToast("❌ لم يتم العثور على launch.swf داخل المجلد المختار!", 4000);
+      return;
+    }
+
+    statusOverlay.classList.remove("visible");
+    setMenuOpen(false);
+    showToast(`تم تحميل ${files.length} ملف! جاري تشغيل اللعبة... 🚀`, 3000);
+
+    const launchUrl = URL.createObjectURL(launchFile);
+    await bootRuffleFromUrl(launchUrl, "./local-bvn/");
+  });
+
 });
 
 })();
