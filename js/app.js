@@ -921,4 +921,35 @@
   
   // Initialize match mode selection and start handler on load
 
+document.getElementById("top-folder-picker")?.addEventListener("change", async (e) => {
+  const files = Array.from(e.target.files || []);
+  if (!files.length) return;
+  showToast(`جاري ربط ${files.length} ملف من جهازك...`);
+
+  const fileMap = new Map();
+  let hasLaunchSwf = false;
+  for (const file of files) {
+    const parts = file.webkitRelativePath.split("/");
+    parts.shift();
+    const relPath = parts.join("/");
+    fileMap.set(relPath, file);
+    if (relPath.toLowerCase() === "launch.swf") hasLaunchSwf = true;
+  }
+
+  if (!hasLaunchSwf) {
+    showToast("❌ لم يتم العثور على launch.swf داخل المجلد المختار!", 4000);
+    return;
+  }
+
+  const reg = await navigator.serviceWorker.ready;
+  reg.active.postMessage({ type: "SET_GAME_FOLDER", files: fileMap });
+  navigator.serviceWorker.addEventListener("message", async (ev) => {
+    if (ev.data && ev.data.type === "GAME_FOLDER_READY") {
+      statusOverlay.classList.remove("visible");
+      showToast("تم ربط مجلد اللعبة بنجاح! جاري التشغيل... 🚀");
+      await bootRuffleFromUrl("./local-bvn/launch.swf", "./local-bvn/");
+    }
+  }, { once: true });
+});
+
 })();
