@@ -88,8 +88,11 @@
   </button>
 
   <nav id="top-menu" aria-label="قائمة التحكم">
-    <div class="menu-group">
-      <button id="btn-solo" class="menu-btn active" type="button">🎮 لعب فردي / محلي (Solo)</button>
+    <label class="menu-btn" style="background:#e65100; border-color:#ff9800; cursor:pointer;">
+  📂 اختيار مجلد اللعبة
+  <input type="file" id="top-folder-picker" webkitdirectory directory multiple style="display:none;">
+</label>
+
       <button id="btn-host" class="menu-btn" type="button">📡 إنشَاء غرفة (Host)</button>
       <button id="btn-join" class="menu-btn" type="button">🔗 إنضمام لغرفة (Join)</button>
     </div>
