@@ -88,14 +88,16 @@
   </button>
 
   <nav id="top-menu" aria-label="قائمة التحكم">
-    <label class="menu-btn" style="background:#e65100; border-color:#ff9800; cursor:pointer;">
-  📂 اختيار مجلد اللعبة
-  <input type="file" id="top-folder-picker" webkitdirectory directory multiple style="display:none;">
-</label>
+   <div class="menu-group">
+  <label class="menu-btn" style="background:#e65100; border-color:#ff9800; cursor:pointer;">
+    📂 اختيار مجلد اللعبة
+    <input type="file" id="top-folder-picker" webkitdirectory directory multiple style="display:none;">
+  </label>
+  <button class="menu-btn active" id="btn-solo" type="button">🎮 لعب فردي / محلي (Solo)</button>
+  <button class="menu-btn" id="btn-host" type="button">📡 إنشاء غرفة (Host)</button>
+  <button class="menu-btn" id="btn-join" type="button">🔗 انضمام لغرفة (Join)</button>
+</div>
 
-      <button id="btn-host" class="menu-btn" type="button">📡 إنشَاء غرفة (Host)</button>
-      <button id="btn-join" class="menu-btn" type="button">🔗 إنضمام لغرفة (Join)</button>
-    </div>
 
     <div class="menu-divider" aria-hidden="true"></div>
 
@@ -296,7 +298,7 @@
   <script src="./js/touch-controls.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="./js/network.js"></script>
-  <script src="./js/app.js"></script>
+  <script src="./js/app.js?v=999"></script>
   <script src="./js/layout-editor.js"></script>
   <script>
   if ('serviceWorker' in navigator) {
