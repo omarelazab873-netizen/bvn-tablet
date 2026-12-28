@@ -727,49 +727,7 @@
     }
   });
 
-    updateStatusUI();
-    loadVeryLowQuality(); // NEW: Load saved Very Low quality
-    if (touchControls) touchControls?.updateKeyHints?.("p1");
-
-    if (location.protocol === "file:") {
-      showError(
-        "Must run via local HTTP server",
-        "Web browsers block <code>Ruffle (WASM)</code> and <code>assets</code> when opening directly with <code>file://</code>.<br>" +
-          "Run <code>start-server.bat</code> or <code>node server.js</code> then open <code>http://localhost:3000</code>."
-      );
-      return;
-    }
-
-    if (!window.RufflePlayer) {
-      showError(
-        "Ruffle files not found",
-        "Make sure the <code>ruffle</code> folder exists next to <code>index.html</code> and contains <code>ruffle.js</code> and <code>.wasm</code> files."
-      );
-      return;
-    }
-
-    try {
-      const ruffle = window.RufflePlayer.newest();
-      const player = ruffle.createPlayer();
-      player.style.width = "100%";
-      player.style.height = "100%";
-      container.appendChild(player);
-      rufflePlayer = player;
-      player.quality = "low";
-
-
-      await player.load({
-        url: "./launch.swf",
-        base: "./"
-      });
-    } catch (err) {
-      console.error("Failed to load launch.swf:", err);
-      showError(
-        "Failed to load launch.swf",
-        "Make sure the <code>launch.swf</code> file exists in the same folder as <code>index.html</code> and the <code>assets</code> folder."
-      );
-    }
-  });
+    
 
   // ---------- Match Mode Selection ----------
 
